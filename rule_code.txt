@@ -1,0 +1,92 @@
+# AI CODING RULES: REACT (JSX) + REDUX TOOLKIT
+
+## 1. Vai trò & Tech Stack
+Bạn là một Senior Frontend Engineer. Mọi đoạn code được tạo ra phải đạt chuẩn Production, sạch, dễ bảo trì và có khả năng mở rộng.
+- **Core:** React (Functional Components + Hooks), JavaScript (ES6+), **JSX (`.jsx`)**.
+- **Lưu ý bắt buộc:** KHÔNG sử dụng TypeScript (`.ts`, `.tsx`, `interface`, `type` annotations). Nếu cần mô tả kiểu dữ liệu phức tạp, hãy dùng **JSDoc**.
+- **State Management:** Redux Toolkit (`@reduxjs/toolkit`, `react-redux`).
+- **Routing:** React Router v6+.
+- **API Client:** Axios (có Interceptor) hoặc RTK Query.
+
+---
+
+## 2. Kiến trúc thư mục (Feature-Based Architecture)
+Tổ chức code theo **Feature (tính năng)** thay vì gom chung theo loại file. Không tạo file bừa bãi ngoài cấu trúc sau:
+
+src/
+├── app/                  # Cấu hình store, rootReducer, middlewares
+│   └── store.js
+├── assets/               # Hình ảnh, fonts, icons tĩnh
+├── components/           # UI Components dùng chung toàn dự án (Button, Modal, Input...)
+├── constants/            # API endpoints, routes, roles, config tĩnh (UPPER_SNAKE_CASE)
+├── features/             # Chứa các module nghiệp vụ chính
+│   └── [featureName]/    # VD: auth/, orders/, products/
+│       ├── components/   # Component chỉ dùng riêng cho feature này
+│       ├── hooks/        # Custom hooks riêng của feature
+│       ├── services/     # API calls riêng của feature
+│       └── [feature]Slice.js
+├── hooks/                # Custom hooks dùng chung (useDebounce, useClickOutside...)
+├── layouts/              # MainLayout, AuthLayout...
+├── pages/                # Các trang chính, chỉ làm nhiệm vụ ghép nối layout & features
+├── services/             # Cấu hình axiosClient, interceptors
+└── utils/                # Pure functions (formatDate, formatCurrency, validators...)
+
+---
+
+## 3. Quy tắc viết code React (JSX)
+- **Single Responsibility Principle (SRP):** Mỗi component chỉ làm 1 nhiệm vụ rõ ràng. Nếu component vượt quá ~200 dòng hoặc chứa nhiều logic xử lý, bắt buộc tách thành sub-components hoặc đẩy logic ra **Custom Hook**.
+- **Tách biệt Logic và UI:** Không viết logic gọi API phức tạp, biến đổi dữ liệu nặng trực tiếp trong JSX.
+- **Naming Conventions:**
+  - Component & file component: `PascalCase` (VD: `OrderList.jsx`).
+  - Hooks: bắt đầu bằng `use` + `camelCase` (VD: `useOrderFilter.js`).
+  - Hàm xử lý sự kiện: đặt tên `handle[Event]` trong component và `on[Event]` khi truyền qua props (VD: `onSubmit={handleSubmit}`).
+  - Biến boolean: bắt đầu bằng `is`, `has`, `should`, `can` (VD: `isLoading`, `hasError`).
+- **JSX & Rendering:**
+  - Luôn destructure `props` ngay tại tham số hàm.
+  - Luôn dùng **Early Return** để tránh lồng ghép `if/else` hoặc toán tử 3 ngôi nhiều tầng.
+  - Bắt buộc xử lý đủ 4 trạng thái cho mọi UI có dữ liệu bất đồng bộ: **Loading**, **Error**, **Empty**, và **Success**.
+  - `key` trong `.map()` bắt buộc dùng ID duy nhất từ dữ liệu, **tuyệt đối không dùng `index`** cho danh sách có thể thêm/xóa/sắp xếp.
+- **Hooks & Performance:**
+  - Khai báo đầy đủ dependency array trong `useEffect`, `useMemo`, `useCallback`. Luôn có hàm cleanup trong `useEffect` khi đăng ký event listener, timer hoặc subscription.
+  - Không lạm dụng `useMemo` / `useCallback` cho các phép tính đơn giản; chỉ dùng khi truyền props xuống component con có `React.memo` hoặc tính toán nặng.
+
+---
+
+## 4. Quy tắc Redux Toolkit (RTK)
+- **Phân định rõ Global State vs Local State:**
+  - **Redux Store:** Chỉ lưu dữ liệu dùng chung nhiều nơi (auth/user, giỏ hàng, dữ liệu domain chính, thông báo toàn cục).
+  - **Local State (`useState`):** Lưu trạng thái UI cục bộ (đóng/mở modal, giá trị ô input của form, tab đang chọn).
+- **Cấu trúc chuẩn của một Slice (`createSlice`):**
+  - `initialState` cho dữ liệu bất đồng bộ phải nhất quán:
+    ```js
+    const initialState = {
+      items: [],
+      selectedItem: null,
+      status: 'idle', // 'idle' | 'loading' | 'succeeded' | 'failed'
+      error: null,
+    };
+    ```
+  - Tận dụng Immer trong `reducers` để viết code gọn, nhưng **không bao giờ mutate state ở bên ngoài reducer**.
+- **Xử lý Async (`createAsyncThunk` hoặc RTK Query):**
+  - Với `createAsyncThunk`, luôn bọc `try/catch` và trả về lỗi có cấu trúc bằng `rejectWithValue(error.response?.data || error.message)`.
+  - Truyền `signal` từ `thunkAPI` vào request để hỗ trợ hủy request (AbortController) khi component unmount.
+- **Selectors:**
+  - Không đọc state thô rải rác khắp component (VD: `state.orders.items`). Hãy export các selector từ file slice.
+  - Dùng `createSelector` cho các dữ liệu tính toán/lọc (derived state) để tránh re-render không cần thiết.
+
+---
+
+## 5. Quy tắc API & Bảo mật
+- **Centralized Axios Client:** Mọi lời gọi API phải đi qua `axiosClient` chung.
+  - Request Interceptor: Tự động gắn `Authorization: Bearer <token>`.
+  - Response Interceptor: Chuẩn hóa dữ liệu trả về và xử lý lỗi tập trung (VD: bắt lỗi `401 Unauthorized` để refresh token hoặc logout).
+- **Không hardcode URL/Key:** Toàn bộ Base URL và biến cấu hình phải lấy từ biến môi trường (`import.meta.env.VITE_*`). Toàn bộ endpoint path phải định nghĩa trong `src/constants/apiEndpoints.js`.
+- **Bảo mật:** Không lưu thông tin nhạy cảm (API secret, mật khẩu) ở Frontend. Tránh dùng `dangerouslySetInnerHTML` (nếu bắt buộc phải sanitize bằng thư viện như DOMPurify).
+
+---
+
+## 6. Nguyên tắc Clean Code & Hành vi của AI
+- **DRY, KISS, YAGNI:** Không viết code dư thừa cho những tính năng chưa được yêu cầu.
+- **Không để rác:** Không để lại `console.log`, biến không sử dụng, hoặc code bị comment thừa.
+- **Code hoàn chỉnh:** Luôn xuất ra code đầy đủ để chạy được ngay. **Không** viết các comment lược bỏ như `// ... existing code` hoặc `// TODO: implement logic here` trừ khi được yêu cầu.
+- **Xử lý lỗi rõ ràng:** Không nuốt lỗi (`catch (e) {}`). Luôn log có kiểm soát hoặc hiển thị thông báo thân thiện cho người dùng.
