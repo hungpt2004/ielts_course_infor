@@ -1,22 +1,39 @@
 # Dependencies
 node_modules/
 
-# Build output
+# Build & Vite cache outputs
 dist/
 dist-ssr/
+.vite/
+.cache/
 
-# Local environment variables (commit .env.example instead)
+# Sensitive environment variables & secrets (keep .env.example as template)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.p12
 
-# Vercel local config
+# Internal course data & project rule text files
+*.txt
+cach_thuc_thanh_toan.txt
+chinh_sach_khoa_hoc.txt
+rule_code.txt
+thong_tin_chi_tiet_lop_hoc.txt
+
+# Local deployment notes & Vercel local state
 .vercel/
+DEPLOY_VERCEL.md
 
 # Logs
 logs/
 *.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Editor & OS files
 .vscode/*
